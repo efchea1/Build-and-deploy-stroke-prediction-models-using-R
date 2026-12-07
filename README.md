@@ -33,7 +33,7 @@ Predictors: age, gender, average glucose level, BMI, hypertension, heart disease
 
 **What broke:** The first version of this project reported ROC AUC values of 0.15–0.34, with recall near 1.00 for most models. On paper, the models ranked stroke risk worse than chance while catching almost every stroke, which made no sense together.
 
-The cause: the outcome's factor levels are `No`, `Yes`, and yardstick treats the **first** level (`No`) as the event by default. So every metric was measuring "No stroke". ROC AUC came out as 1 − AUC, and precision and recall described the patients who did *not* have a stroke.
+The cause: the outcome's factor levels are `No`, `Yes`, and yardstick treats the **first** level (`No`) as the event by default. So every metric was measuring "No stroke". ROC AUC came out as 1 - AUC, and precision and recall described the patients who did *not* have a stroke.
 
 **The fix:** The evaluation code now sets `event_level = "second"` so that stroke = "Yes" is the event, and I reran the same pipeline with the same seed. The corrected ROC AUCs are 0.82–0.85 for the three best models (chart above), and the findings changed completely: random forest and XGBoost went from near-perfect recall to catching 0–2 of 67 strokes.
 
@@ -47,7 +47,7 @@ The cause: the outcome's factor levels are `No`, `Yes`, and yardstick treats the
 
 ### 3. The SVM's probabilities contradicted its own predictions
 
-**What broke:** The SVM's yes/no predictions catch more strokes than any other model (6 of 67). But its predicted probabilities ranked patients *worse* than chance: ROC AUC 0.34, and PR AUC 0.04, below the 5.2% stroke rate. In the app it also gave much lower risks than the other models for the same patient. An earlier rerun had reported 0.65 for the same model, which is close to 1 − 0.34.
+**What broke:** The SVM's yes/no predictions catch more strokes than any other model (6 of 67). But its predicted probabilities ranked patients *worse* than chance: ROC AUC 0.34, and PR AUC 0.04, below the 5.2% stroke rate. In the app it also gave much lower risks than the other models for the same patient. An earlier rerun had reported 0.65 for the same model, which is close to 1 - 0.34.
 
 I checked the probabilities against the model's own predictions on the test set:
 
