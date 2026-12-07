@@ -93,7 +93,7 @@ A "predict No for everyone" baseline reaches 94.8% accuracy on this test set, th
 
 ## Running it
 
-1. Open `Build-deploy-stroke-prediction-model-R.Rmd` in RStudio and knit it. It trains the models and saves the files the app needs (`*_model.rds`, `evaluation_metrics.csv*`, `*confusion_matrices.rds*`).
+1. Open `Build-deploy-stroke-prediction-model-R.Rmd` in RStudio and knit it. It trains the models and saves the files the app needs (`_model.rds`, `evaluation_metrics.csv`, `confusion_matrices.rds`).
 2. Run `app.R` from the same folder (`shiny::runApp()`).
 
 Data: [`Data/healthcare-dataset-stroke-data.csv`](Data/healthcare-dataset-stroke-data.csv) (5,110 patients, 12 columns).
