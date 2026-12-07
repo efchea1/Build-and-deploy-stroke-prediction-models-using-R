@@ -110,6 +110,6 @@ Founder & Sole Developer, Lexify Health | Clinical Data Scientist\
 
 ## License
 
-This project is licensed under the Creative Commons Attribution-NonCommercial 4.0 International License.
+This project is licensed under the [Creative Commons Attribution-NonCommercial 4.0 International License](LICENSE.txt).
 
 © 2025 Emmanuel Fle Chea.
