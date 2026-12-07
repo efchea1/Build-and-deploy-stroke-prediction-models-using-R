@@ -4,32 +4,6 @@ library(tidyverse)
 library(ggplot2)
 library(tidymodels)
 
-levels_map <- list(
-  gender         = c("Female","Male"),
-  hypertension   = c("No","Yes"),
-  heart_disease  = c("No","Yes"),
-  ever_married   = c("No","Yes"),
-  work_type      = c("children","Govt_job","Never_worked","Private","Self-employed"),
-  Residence_type = c("Rural","Urban"),
-  smoking_status = c("never smoked","formerly smoked","smokes") 
-)
-
-# In prepare_data(), coerce to factors with those exact levels
-prepare_data <- reactive({
-  tibble(
-    age               = input$age,
-    avg_glucose_level = input$glucose,
-    bmi               = input$bmi,
-    gender            = factor(input$gender,        levels = levels_map$gender),
-    hypertension      = factor(input$hypertension,  levels = levels_map$hypertension),
-    heart_disease     = factor(input$heart_disease, levels = levels_map$heart_disease),
-    ever_married      = factor(input$ever_married,  levels = levels_map$ever_married),
-    work_type         = factor(input$work_type,     levels = levels_map$work_type),
-    Residence_type    = factor(input$residence,     levels = levels_map$Residence_type),
-    smoking_status    = factor(input$smoking_status,levels = levels_map$smoking_status)
-  )
-})
-
 # Load pre-saved data
 evaluation_results <- read.csv("evaluation_metrics.csv")  # Performance Evaluation metrics table
 confusion_matrices <- readRDS("confusion_matrices.rds")   # Confusion matrices
@@ -51,7 +25,7 @@ ui <- fluidPage(
   ),
   tags$head(
     tags$style(HTML("
-    .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-weight:600; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-weight:600; color:#1a1a1a; }
     .badge-low  { background:#e6f4ea; }   /* green-ish */
     .badge-mod  { background:#fff3cd; }   /* amber */
     .badge-high { background:#f8d7da; }   /* red-ish */
@@ -65,10 +39,10 @@ ui <- fluidPage(
       selectInput("gender", "Gender:", choices = c("Female", "Male")),
       selectInput("hypertension", "Hypertension:", choices = c("No", "Yes")),
       selectInput("heart_disease", "Heart Disease:", choices = c("No", "Yes")),
-      selectInput("ever_married", "Ever Married:", choices = c("No", "Yes")),
-      selectInput("work_type", "Work Type:", choices = c("children", "Govt_job", "Never_worked", "Private", "Self-employed")),
+      selectInput("ever_married", "Ever Married:", choices = c("No", "Yes"), selected = "Yes"),
+      selectInput("work_type", "Work Type:", choices = c("children", "Govt_job", "Never_worked", "Private", "Self-employed"), selected = "Private"),
       selectInput("residence", "Residence Type:", choices = c("Rural", "Urban")),
-      selectInput("smoking_status", "Smoking Status:", choices = c("never smoked", "formerly smoked", "smokes")),
+      selectInput("smoking_status", "Smoking Status:", choices = c("never smoked", "formerly smoked", "smokes", "Unknown")),
       actionButton("predict", "Predict Stroke Risk"),
       downloadButton("downloadEval", "Download Evaluation Metrics"),
       downloadButton("downloadPred", "Download Predictions")
@@ -97,17 +71,17 @@ ui <- fluidPage(
                  
                  h4("Models Used", style = "font-weight:bold;"),
                  tags$ul(
-                   tags$li(tags$b("Logistic Regression:"), " Established baseline performance; interpretable but limited in ranking probabilities."),
-                   tags$li(tags$b("Random Forest:"), " High sensitivity, robust for feature importance but struggled with probability ranking."),
-                   tags$li(tags$b("Support Vector Machine (SVM):"), " Balanced precision and recall, with improved class separation."),
-                   tags$li(tags$b("Decision Tree:"), " Simple and interpretable; good for binary classification."),
-                   tags$li(tags$b("XGBoost:"), " The top-performing model; handled complex relationships and offered strong predictive performance.")
+                   tags$li(tags$b("Logistic Regression:"), " Interpretable baseline; ranked stroke risk best (ROC AUC 0.85)."),
+                   tags$li(tags$b("Random Forest:"), " Ensemble of trees; good ranking (ROC AUC 0.82) and useful for variable importance, but flags no strokes at the 0.5 threshold."),
+                   tags$li(tags$b("Support Vector Machine (SVM):"), " Its yes/no predictions catch the most strokes (6 of 67), but its probability scores rank patients worse than chance (ROC AUC 0.34), so its probabilities should not be trusted."),
+                   tags$li(tags$b("Decision Tree:"), " Simple and interpretable, but made no splits on this imbalanced data, so it gives every patient the same risk (ROC AUC 0.50)."),
+                   tags$li(tags$b("XGBoost:"), " Gradient boosting; good ranking (ROC AUC 0.84), close to logistic regression, but catches only 2 of 67 strokes at the 0.5 threshold.")
                  ),
                  
                  h4("Key Findings", style = "font-weight:bold;"),
                  tags$ul(
-                   tags$li("Logistic regression ranked stroke risk best (ROC AUC 0.85), followed by XGBoost (0.84) and random forest (0.83); SVM reached 0.65 and the decision tree 0.50."),
-                   tags$li("Only 5.2% of test patients had a stroke, so accuracy (about 95%) mostly reflects non-stroke cases. At the default 0.5 threshold the models flagged at most 1 of 67 stroke patients (SVM: 6), so the threshold must be tuned before any use."),
+                   tags$li("Logistic regression ranked stroke risk best (ROC AUC 0.85), followed by XGBoost (0.84) and random forest (0.82). The decision tree scored 0.50 (no better than chance), and the SVM's probabilities ranked worse than chance (0.34)."),
+                   tags$li("Only 5.2% of test patients had a stroke, so accuracy (about 95%) mostly reflects non-stroke cases. At the default 0.5 threshold the models flagged at most 2 of 67 stroke patients (SVM: 6), so the threshold must be tuned before any use."),
                    tags$li("Age, average glucose level, and hypertension were the significant predictors in logistic regression.")
                  ),
                  
@@ -163,10 +137,10 @@ ui <- fluidPage(
                    p("Model performance insights are as follows:"),
                    tags$ul(
                      tags$li(tags$span("Logistic Regression: ", style = "font-weight: bold"), "Best ranking of stroke risk (ROC AUC 0.85) despite being the simplest model."),
-                     tags$li(tags$span("Random Forest: ", style = "font-weight: bold"), "Good ranking (ROC AUC 0.83) but flags no stroke cases at the 0.5 threshold."),
-                     tags$li(tags$span("Support Vector Machine: ", style = "font-weight: bold"), "Weaker ranking (ROC AUC 0.65); flags more patients, catching 6 of 67 strokes."),
+                     tags$li(tags$span("Random Forest: ", style = "font-weight: bold"), "Good ranking (ROC AUC 0.82) but flags no stroke cases at the 0.5 threshold."),
+                     tags$li(tags$span("Support Vector Machine: ", style = "font-weight: bold"), "Catches 6 of 67 strokes, but its probability scores rank worse than chance (ROC AUC 0.34)."),
                      tags$li(tags$span("Decision Tree: ", style = "font-weight: bold"), "Made no splits on this imbalanced data, so it gives every patient the same risk (ROC AUC 0.50)."),
-                     tags$li(tags$span("XGBoost: ", style = "font-weight: bold"), "Good ranking (ROC AUC 0.84) but needs threshold tuning to catch strokes.")
+                     tags$li(tags$span("XGBoost: ", style = "font-weight: bold"), "Good ranking (ROC AUC 0.84) but catches only 2 of 67 strokes at the 0.5 threshold.")
                    )
                  ),
                  selectInput("modelPerformanceSelect", "Select a Model to View Metrics:", 
@@ -188,8 +162,9 @@ ui <- fluidPage(
                    tags$ul(
                      tags$li(tags$span("Logistic Regression: ", style = "font-weight: bold"), "Catches 1 of 67 strokes at the 0.5 threshold."),
                      tags$li(tags$span("Random Forest: ", style = "font-weight: bold"), "Catches 0 of 67 strokes at the 0.5 threshold."),
-                     tags$li(tags$span("Support Vector Machine: ", style = "font-weight: bold"), "Catches 6 of 67 strokes, with 46 false positives."),
-                     tags$li(tags$span("XGBoost: ", style = "font-weight: bold"), "Catches 1 of 67 strokes at the 0.5 threshold.")
+                     tags$li(tags$span("Support Vector Machine: ", style = "font-weight: bold"), "Catches 6 of 67 strokes, with 43 false positives."),
+                     tags$li(tags$span("XGBoost: ", style = "font-weight: bold"), "Catches 2 of 67 strokes, with 3 false positives."),
+                     tags$li(tags$span("Decision Tree: ", style = "font-weight: bold"), "Catches 0 of 67 strokes; it predicts \"No\" for every patient.")
                    )
                  ),
                  selectInput("modelSelect", "Select a Model to View Confusion Matrix:", 
