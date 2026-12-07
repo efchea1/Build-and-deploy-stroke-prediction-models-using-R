@@ -19,8 +19,9 @@ Every number in the results and findings below is calculated by the code in this
 
 # Installing packages
 
+
 ```{r, packages}
-install.packages(c("tidyverse","tidymodels","ranger","kernlab","xgboost","rpart","reshape2","knitr","shiny","ranger"))
+# install.packages(c("tidyverse","tidymodels","ranger","kernlab","xgboost","rpart","reshape2","knitr","shiny","ranger"))
 ```
 
 # Task One: Import and prepare the data
