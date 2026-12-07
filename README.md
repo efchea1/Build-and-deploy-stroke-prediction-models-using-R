@@ -31,11 +31,11 @@ Predictors: age, gender, average glucose level, BMI, hypertension, heart disease
 
 ### 1. My evaluation was scoring the wrong class
 
-**What broke:** The first version of this project reported ROC AUC values of 0.15–0.34, with recall near 1.00 for most models. On paper, the models ranked stroke risk worse than chance while catching almost every stroke, which made no sense together.
+**What broke:** The first version of this project reported ROC AUC values of 0.15-0.34, with recall near 1.00 for most models. On paper, the models ranked stroke risk worse than chance while catching almost every stroke, which made no sense together.
 
 The cause: the outcome's factor levels are `No`, `Yes`, and yardstick treats the **first** level (`No`) as the event by default. So every metric was measuring "No stroke". ROC AUC came out as 1 - AUC, and precision and recall described the patients who did *not* have a stroke.
 
-**The fix:** The evaluation code now sets `event_level = "second"` so that stroke = "Yes" is the event, and I reran the same pipeline with the same seed. The corrected ROC AUCs are 0.82–0.85 for the three best models (chart above), and the findings changed completely: random forest and XGBoost went from near-perfect recall to catching 0–2 of 67 strokes.
+**The fix:** The evaluation code now sets `event_level = "second"` so that stroke = "Yes" is the event, and I reran the same pipeline with the same seed. The corrected ROC AUCs are 0.82-0.85 for the three best models (chart above), and the findings changed completely: random forest and XGBoost went from near-perfect recall to catching 0-2 of 67 strokes.
 
 **Lesson:** When a metric looks impossible, check which class the software treats as positive before interpreting it.
 
@@ -79,7 +79,7 @@ A "predict No for everyone" baseline reaches 94.8% accuracy on this test set, th
 
 ## Findings
 
-1. **Logistic regression, XGBoost and random forest rank stroke risk well (ROC AUC 0.82–0.85).** The simplest model, logistic regression, performed as well as the more complex ones.
+1. **Logistic regression, XGBoost and random forest rank stroke risk well (ROC AUC 0.82-0.85).** The simplest model, logistic regression, performed as well as the more complex ones.
 2. **At the default 0.5 threshold, no model is useful for catching strokes.** The three best-ranking models flagged at most 2 of the 67 stroke patients.
 3. **Accuracy is misleading on imbalanced data.** High accuracy here mostly reflects the 95% of patients who did not have a stroke.
 4. **Key predictors:** in the logistic regression, age (p < 0.001), average glucose level (p = 0.003) and hypertension (p = 0.004) were significant; BMI was not. Age was also the most important variable in the random forest (permutation importance).
